@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>О чём шепчутся раки — интерактивная логопедическая игра</title>
+<style>
+:root{--blue:#315f82;--ink:#203c5a;--muted:#66809a;--cream:#f5efe3;--line:#e5d9c9;--gold:#d6a447}
+*{box-sizing:border-box}
+body{margin:0;padding:22px;background:#f1eee8;font-family:Arial,sans-serif;color:var(--ink)}
+#game{max-width:1050px;margin:auto;background:#fffdf9;border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 12px 35px #26394a12}
+.hero{background:var(--cream);padding:28px 32px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:13px;letter-spacing:1.5px;font-weight:800;color:var(--blue)}
+h1{font-family:Georgia,serif;font-size:clamp(30px,5vw,44px);margin:9px 0;color:var(--ink)}
+.sub{color:var(--muted);font-size:17px}
+.body{padding:28px 32px}
+.muted{color:var(--muted);line-height:1.65}
+.center{text-align:center}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:24px 0}
+.tile,.memory{border:1px solid var(--line);border-radius:16px;padding:17px;background:white}
+.tile b{display:block;color:var(--blue);margin-bottom:9px;font-size:17px}
+.btn{border:0;border-radius:13px;background:var(--blue);color:white;padding:14px 23px;font-weight:bold;font-size:16px;cursor:pointer}
+.btn.secondary{background:#eee8dd;color:#29415b}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.topline{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:14px}
+.track{height:8px;background:#ebe6dd;border-radius:10px;margin:15px 0 26px;overflow:hidden}
+.fill{height:100%;background:var(--gold);transition:width .3s}
+.question{font-size:22px;line-height:1.4;font-weight:700;color:var(--ink);margin:20px 0}
+.answer{display:block;width:100%;text-align:left;background:white;border:1px solid var(--line);border-radius:13px;padding:14px 17px;margin:10px 0;color:#294765;cursor:pointer;font-size:16px;line-height:1.4}
+.answer:hover{border-color:#7896ad}
+.answer.good{border:1px solid #21834e;background:#eaf6ef}
+.answer.bad{border:1px solid #c64b4b;background:#fff0ed}
+.feedback{font-weight:bold;margin:14px 0;min-height:24px;line-height:1.5}
+.green{color:#16814b}.red{color:#bd4545}
+.controls{display:flex;justify-content:space-between;gap:12px;margin-top:28px;flex-wrap:wrap}
+.event{display:flex;gap:12px;align-items:center;background:white;border:1px solid var(--line);border-radius:13px;padding:12px;margin:10px 0;line-height:1.5}
+.event select{padding:9px;border:1px solid var(--line);border-radius:9px;color:#294765;background:#fff;font-size:16px;min-width:68px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:18px 0}
+.memory{min-height:120px}.emoji{font-size:26px}.memory b{display:block;margin:8px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.chip{background:#f4eee3;border:1px solid var(--line);border-radius:30px;padding:9px 14px;font-size:14px}
+.summary{background:var(--cream);border-radius:16px;padding:20px;margin:20px 0}
+textarea{width:100%;min-height:100px;border:1px solid var(--line);border-radius:12px;padding:13px;font:inherit;resize:vertical}
+.small{font-size:14px;color:var(--muted);line-height:1.65}
+@media(max-width:600px){body{padding:8px}.hero,.body{padding:20px 16px}.question{font-size:19px}.event{align-items:flex-start}.event select{min-width:62px}}
+</style>
+</head>
+<body>
+<div id="game">
+<header class="hero">
+<div class="eyebrow">ИНТЕРАКТИВНАЯ ЛОГОПЕДИЧЕСКАЯ ИГРА · 7–9 ЛЕТ</div>
+<h1>«О чём шепчутся раки»</h1>
+<div class="sub">Пять заданий на понимание текста, логическое мышление и связную речь</div>
+</header>
+<main class="body" id="gameBody">
+<div class="center">
+<h2 style="font: bold 30px Georgia;color:var(--ink);margin:15px 0">Привет! Начинаем игру?</h2>
+<p class="muted" style="max-width:690px;margin:auto">Выполни пять заданий. За первые четыре блока баллы начисляются автоматически. В последнем задании перескажи рассказ по опорным карточкам, а затем самостоятельно.</p>
+</div>
+<div class="tiles">
+<div class="tile"><b>1. Проверь понимание</b><span class="muted">15 вопросов с вариантами ответов</span></div>
+<div class="tile"><b>2. Верно или неверно</b><span class="muted">10 утверждений по рассказу</span></div>
+<div class="tile"><b>3. Восстанови порядок</b><span class="muted">Расставь события по порядку</span></div>
+<div class="tile"><b>4. Почему герои так поступили?</b><span class="muted">4 вопроса с выбором ответа</span></div>
+<div class="tile"><b>5. Перескажи</b><span class="muted">Сначала по опорам, затем самостоятельно</span></div>
+</div>
+<div class="center"><button class="btn" id="start">Начать игру</button></div>
+</main>
+</div>
+<script>
+(()=>{
+const body=document.getElementById('gameBody');
+const quiz=[
+["Что удивляло рассказчика в раках с детства?",["Что у них много ног и клешней","Что они умеют менять цвет","Что они строят домики из песка","Что они плавают быстрее рыб"],0],
+["Что, по словам рассказчика, люди обычно думали о шепоте раков?",["Что раки зовут друг друга","Что раки перешептались — значит, умерли","Что раки разговаривают с рыбами","Что раки просят еды"],1],
+["Как называлась речка, где ловили раков?",["Берёзовка","Вертуишинка","Ромашинка","Черёмуховка"],1],
+["Кто приехал за раками на речку?",["Мама с сыном","Бабушка Домна Ивановна с внучкой Зиночкой","Дедушка с внучкой","Соседи с детьми"],1],
+["Когда бабушка и Зиночка пришли к речке?",["Рано утром","В полдень","Вечером","Поздно ночью"],2],
+["Чем обтягивали кружок рачьей сеточки?",["Сеткой от старого невода","Куском марли","Тонкими прутьями","Полосками ткани"],0],
+["Что клали на сетку, чтобы приманить раков?",["Кусочек хлеба","Кусочек жареной и душистой для раков лягушки","Мелкую рыбёшку","Ягоды"],1],
+["Куда опускали сеточки?",["На поверхность воды","На берег","На дно","На ветки у воды"],2],
+["Как раки выбирались из береговых печур?",["Выползали на берег и шли к сеткам","Выпрыгивали из воды","Их выманивали палкой","Они приплывали вместе с рыбами"],0],
+["Что бабушка и Зиночка делали с раками за верёвки?",["Поднимали сеточки, снимали раков и снова опускали","Перекладывали приманку","Переставляли сетки на другой берег","Отпускали всех раков"],0],
+["Что сделали бабушка и внучка после ночной ловли?",["Сразу пошли домой","Наловили полную большую корзину и утром отправились назад","Остались на реке ещё на день","Отдали раков соседям"],1],
+["Что сказала бабушка, когда они собирались домой?",["«Не перешептались бы раки»","«Раки уже уснули»","«Раки зовут нас обратно»","«Раки проголодались»"],0],
+["Как бабушка объяснила Зиночке шёпот раков?",["Они делились едой","Они перед смертью прощались друг с другом","Они звали других раков","Они обсуждали дорогу домой"],1],
+["Что на самом деле делали раки в корзинке?",["Спали, прижавшись друг к другу","Тёрлись друг о друга, искали дырочку и пытались выбраться","Прятались под тряпкой","Дрались из-за места"],1],
+["Что увидели бабушка и Зиночка, когда сняли тряпку с корзинки?",["В корзине осталось несколько раков","Раки уснули на дне","Корзина оказалась пустой","Раки спрятались в приманке"],2]
+];
+const truth=[
+["Бабушка Домна Ивановна приехала на речку с внучкой Зиночкой.",true],
+["Рачьи сеточки бабушка и внучка покупали в магазине.",false],
+["На сетку клали кусочек жареной лягушки.",true],
+["Сеточки опускали на поверхность воды.",false],
+["Раки выползали из береговых печур, учуяв запах приманки.",true],
+["Бабушка и внучка ловили раков только один час.",false],
+["Бабушка сказала, что раки перед смертью прощаются друг с другом.",true],
+["Зиночка сразу согласилась с объяснением бабушки и ничего не спрашивала.",false],
+["Раки тёрлись друг о друга и искали дырочку, чтобы выбраться из корзинки.",true],
+["Когда бабушка сняла тряпку, корзина оказалась пустой.",true]
+];
+/* Порядковые номера отражают ход событий в рассказе.
+   Карточки на экране выводятся в перемешанном порядке. */
+const events=[
+{order:1,text:"Рассказчик вспоминает, как его удивляло поведение раков в ведре."},
+{order:2,text:"Бабушка Домна Ивановна и внучка Зиночка вечером пришли на речку Вертуишинку."},
+{order:3,text:"Они расставили рачьи сеточки с приманкой и опустили их на дно."},
+{order:4,text:"Ночью бабушка и внучка вытаскивали раков, снимали их с сеток и снова опускали сеточки."},
+{order:5,text:"Утром они наловили большую корзину раков и отправились домой."},
+{order:6,text:"Бабушка сказала, что раки, наверное, перешептались и прощаются перед смертью."},
+{order:7,text:"Зиночка спросила, о чём шепчутся раки, а бабушка объяснила это по-своему."},
+{order:8,text:"Раки выбрались из корзинки, а бабушка и внучка обнаружили, что она пуста."}
+];
+const why=[
+["Почему раки выползали из береговых печур?",["Их привлекал запах приманки на сетках","Они искали место для зимовки","Они хотели спрятаться от рыб","Они следовали за бабушкой"],0],
+["Почему бабушка решила, что раки шепчутся перед смертью?",["Она услышала их голоса","Она верила, что раки прощаются друг с другом перед смертью","Она увидела, как раки покидают воду","Зиночка рассказала ей об этом"],1],
+["Почему корзинка стала лёгкой?",["Бабушка высыпала из неё приманку","Корзинка намокла и порвалась","Раки нашли дырочку и выбрались наружу","Зиночка незаметно выпустила раков"],2],
+["Почему бабушка не заметила, что корзинка стала лёгкой?",["Она не спала всю ночь и так устала, что не чувствовала плеч","Она думала о том, как приготовить раков","Зиночка несла корзинку вместо неё","Корзинка была слишком большой"],0]
+];
+let block=0,index=0,score=0,answers=[],sequenceValues={},sequenceDone=false,whyAnswers=[];
+const $=s=>body.querySelector(s);
+function header(title,sub){return `<div class="topline"><span>Блок ${block+1} из 5 · ${title}</span><span>Баллы: ${score}</span></div><div class="track"><div class="fill" style="width:${block*20}%"></div></div><p class="muted">${sub||""}</p>`}
+function controls(left,right){return `<div class="controls">${left||'<span></span>'}${right||''}</div>`}
+function render(){if(block===0)choice();else if(block===1)truthQuestion();else if(block===2)sequence();else if(block===3)reason();else retell()}
+function choice(){
+ const q=quiz[index],sel=answers[index];
+ body.innerHTML=header("Проверь понимание",`Вопрос ${index+1} из 15`)+`<div class="question">${q[0]}</div><div>${q[1].map((v,i)=>`<button class="answer" data-i="${i}" ${sel!==undefined?'disabled':''}>${v}</button>`).join('')}</div><div class="feedback" id="fb"></div>`+controls(index?'<button class="btn secondary" id="prev">Назад</button>':'<span></span>',`<button class="btn" id="next" ${sel===undefined?'disabled':''}>${index===14?'Завершить блок':'Следующий вопрос'}</button>`);
+ if(sel!==undefined)showChoiceFeedback(q,sel);
+ body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{if(answers[index]!==undefined)return;answers[index]=+b.dataset.i;if(answers[index]===q[2])score++;showChoiceFeedback(q,answers[index]);$('#next').disabled=false});
+ nav(14,()=>{block=1;index=0;answers=[];render()});
+}
+function showChoiceFeedback(q,sel){body.querySelectorAll('[data-i]').forEach((x,i)=>{x.disabled=true;if(i===q[2])x.classList.add('good');else if(i===sel)x.classList.add('bad')});$('#fb').innerHTML=sel===q[2]?'<span class="green">Верно! +1 балл</span>':'<span class="red">Не совсем. Правильный ответ выделен зелёным.</span>'}
+function truthQuestion(){
+ const q=truth[index],sel=answers[index],correct=q[1]?0:1;
+ body.innerHTML=header("Верно или неверно",`Утверждение ${index+1} из 10`)+`<div class="question">${q[0]}</div><div><button class="answer" data-i="0" ${sel!==undefined?'disabled':''}>Верно</button><button class="answer" data-i="1" ${sel!==undefined?'disabled':''}>Неверно</button></div><div class="feedback" id="fb"></div>`+controls(index?'<button class="btn secondary" id="prev">Назад</button>':'<span></span>',`<button class="btn" id="next" ${sel===undefined?'disabled':''}>${index===9?'Завершить блок':'Следующее утверждение'}</button>`);
+ if(sel!==undefined)showTruthFeedback(correct,sel);
+ body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{if(answers[index]!==undefined)return;answers[index]=+b.dataset.i;if(answers[index]===correct)score++;showTruthFeedback(correct,answers[index]);$('#next').disabled=false});
+ nav(9,()=>{block=2;index=0;answers=[];render()});
+}
+function showTruthFeedback(correct,sel){body.querySelectorAll('[data-i]').forEach((x,i)=>{x.disabled=true;if(i===correct)x.classList.add('good');else if(i===sel)x.classList.add('bad')});$('#fb').innerHTML=sel===correct?'<span class="green">Верно! +1 балл</span>':'<span class="red">Ответ неверный. Вспомни события рассказа.</span>'}
+function nav(last,finish){const p=$('#prev'),n=$('#next');if(p)p.onclick=()=>{index--;render()};if(n)n.onclick=()=>{if(answers[index]===undefined)return;if(index<last){index++;render()}else finish()}}
+function sequence(){
+ const shown=[5,2,7,0,4,1,6,3];
+ body.innerHTML=header("Последовательность событий","В каждой строке выбери номер, под которым событие произошло в рассказе. Используй каждый номер от 1 до 8 только один раз.")+
+ shown.map(eventIndex=>{const e=events[eventIndex];return `<div class="event"><select data-event="${eventIndex}" aria-label="Номер события"><option value="">№</option>${events.map((_,i)=>`<option value="${i+1}" ${sequenceValues[eventIndex]===i+1?'selected':''}>${i+1}</option>`).join('')}</select><span>${e.text}</span></div>`}).join('')+
+ `<div class="feedback" id="fb"></div>`+controls('<button class="btn secondary" id="prev">К началу</button>',`<button class="btn" id="check">${sequenceDone?'Перейти дальше':'Проверить порядок'}</button>`);
+ body.querySelectorAll('select').forEach(s=>s.onchange=()=>{sequenceValues[s.dataset.event]=s.value===''?'':Number(s.value)});
+ $('#prev').onclick=()=>{block=1;index=9;render()};
+ $('#check').onclick=()=>{
+ if(sequenceDone){block=3;index=0;render();return}
+ const vals=events.map((_,i)=>sequenceValues[i]);
+ if(vals.some(v=>v===''||v===undefined)||new Set(vals).size!==8){$('#fb').innerHTML='<span class="red">Заполни все строки. Каждый номер от 1 до 8 можно использовать только один раз.</span>';return}
+ let points=0;events.forEach((e,i)=>{if(Number(vals[i])===e.order)points++});
+ score+=points;sequenceDone=true;
+ $('#fb').innerHTML=`<span class="${points===8?'green':'red'}">Правильно расставлено: ${points} из 8. Начислено ${points} баллов.</span><br><span class="small">Правильные номера для карточек сверху вниз: ${shown.map(i=>events[i].order).join(', ')}.</span>`;
+ $('#check').textContent='Перейти дальше';
+ };
+}
+function reason(){
+ const q=why[index],sel=whyAnswers[index];
+ body.innerHTML=header("Почему герои так поступили?",`Вопрос ${index+1} из 4`)+`<div class="question">${q[0]}</div><div>${q[1].map((v,i)=>`<button class="answer" data-i="${i}" ${sel!==undefined?'disabled':''}>${v}</button>`).join('')}</div><div class="feedback" id="fb"></div>`+controls(index?'<button class="btn secondary" id="prev">Назад</button>':'<span></span>',`<button class="btn" id="next" ${sel===undefined?'disabled':''}>${index===3?'Завершить блок':'Следующий вопрос'}</button>`);
+ if(sel!==undefined)showWhy(q,sel);
+ body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{if(whyAnswers[index]!==undefined)return;whyAnswers[index]=+b.dataset.i;if(whyAnswers[index]===q[2])score+=2;showWhy(q,whyAnswers[index]);$('#next').disabled=false});
+ const p=$('#prev'),n=$('#next');if(p)p.onclick=()=>{index--;render()};if(n)n.onclick=()=>{if(whyAnswers[index]===undefined)return;if(index<3){index++;render()}else{block=4;index=0;render()}};
+}
+function showWhy(q,sel){body.querySelectorAll('[data-i]').forEach((x,i)=>{x.disabled=true;if(i===q[2])x.classList.add('good');else if(i===sel)x.classList.add('bad')});$('#fb').innerHTML=sel===q[2]?'<span class="green">Верно! +2 балла</span>':'<span class="red">Подумай, что происходило с героями и чего они хотели.</span>'}
+function retell(){
+ body.innerHTML=header("Пересказ","Сначала перескажи рассказ по опорным карточкам. Затем расскажи самостоятельно, не глядя на подсказки.")+
+ `<div class="cards">
+ <div class="memory"><div class="emoji">🦞</div><b>Раки</b><span class="small">Много ног · клешни · шёпот</span></div>
+ <div class="memory"><div class="emoji">👵</div><b>Бабушка и Зиночка</b><span class="small">Речка Вертуишинка · ловля раков</span></div>
+ <div class="memory"><div class="emoji">🪤</div><b>Рачьи сеточки</b><span class="small">Старый невод · приманка · дно</span></div>
+ <div class="memory"><div class="emoji">🧺</div><b>Полная корзинка</b><span class="small">Ночная ловля · дорога домой</span></div>
+ <div class="memory"><div class="emoji">🤫</div><b>Шёпот раков</b><span class="small">Прощание? · попытка выбраться</span></div>
+ <div class="memory"><div class="emoji">🌿</div><b>Пустая корзина</b><span class="small">Дырочка · побег · удивление</span></div>
+ </div>
+ <div class="chips">${["сначала","затем","потом","ночью","утром","потому что","в итоге"].map(x=>`<span class="chip">${x}</span>`).join('')}</div>
+ <p><b>Расскажи самостоятельно:</b></p><textarea id="retell" placeholder="Здесь можно записать ключевые слова или план пересказа..."></textarea>
+ <div class="summary"><b>Критерии оценки пересказа — до 7 баллов</b><p class="small">1. Переданы основные события рассказа — 0–2 балла.<br>2. События расположены последовательно — 0–2 балла.<br>3. Использованы связующие слова — 0–1 балл.<br>4. Рассказ полный, без существенных пропусков — 0–1 балл.<br>5. Самостоятельность и грамматически правильная речь — 0–1 балл.</p>
+ <label for="manual"><b>Баллы логопеда за пересказ (0–7):</b></label><br><input id="manual" type="number" min="0" max="7" value="0" style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:9px;width:90px"></div>`+
+ controls('<button class="btn secondary" id="prev">Назад</button>','<button class="btn" id="finish">Завершить игру</button>');
+ $('#prev').onclick=()=>{block=3;index=3;render()};
+ $('#finish').onclick=()=>{const retellPoints=Math.max(0,Math.min(7,Number($('#manual').value)||0));score+=retellPoints;body.innerHTML=`<div class="center"><h2 style="font: bold 32px Georgia;color:var(--ink)">Игра завершена!</h2><div style="font-size:52px;margin:18px">🏆</div><div class="summary"><div class="muted">Твой результат</div><div style="font-size:42px;font-weight:bold;color:var(--blue)">${score} / 48</div><p>Первые четыре блока: ${score-retellPoints} баллов</p><p>Пересказ: ${retellPoints} из 7 баллов</p></div><p>${score>=43?'Отличная работа!':score>=33?'Хороший результат!':'Есть что повторить. Попробуй ещё раз!'}</p><button class="btn" id="again">Играть ещё раз</button></div>`;$('#again').onclick=reset};
+}
+function reset(){block=0;index=0;score=0;answers=[];sequenceValues={};sequenceDone=false;whyAnswers=[];body.innerHTML=`<div class="center"><h2 style="font: bold 30px Georgia;color:var(--ink)">Привет! Начинаем игру?</h2><p class="muted">Выполни пять заданий по рассказу «О чём шепчутся раки».</p><button class="btn" id="start">Начать игру</button></div>`;$('#start').onclick=()=>{block=0;render()}}
+document.getElementById('start').onclick=()=>{block=0;render()};
+})();
+</script>
+</body>
+</html>
